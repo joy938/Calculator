@@ -46,6 +46,32 @@ class MainActivity : Activity() {
     private var expr = ""
     private var showSci = false
     private var useDeg = true
+
+    private var isLightTheme = false
+    private fun cPage() = if (isLightTheme) "#F8FAFC" else "#0B1320"
+    private fun cCard() = if (isLightTheme) "#FFFFFF" else "#131E30"
+    private fun cSub() = if (isLightTheme) "#F1F5F9" else "#0F172A"
+    private fun cDeep() = if (isLightTheme) "#E2E8F0" else "#0B1320"
+    private fun cStroke() = if (isLightTheme) "#CBD5E1" else "#24324A"
+    private fun cText() = if (isLightTheme) "#0F172A" else "#F8FAFC"
+    private fun cSubText() = if (isLightTheme) "#475569" else "#94A3B8"
+    private fun cBtnTxt() = if (isLightTheme) "#1E293B" else "#CBD5E1"
+    private fun cSciTxt() = if (isLightTheme) "#0284C7" else "#38BDF8"
+    private fun cGreen() = if (isLightTheme) "#059669" else "#34D399"
+    private fun cOpBg() = if (isLightTheme) "#EFF6FF" else "#1E3A5F"
+    private fun cOpTxt() = if (isLightTheme) "#2563EB" else "#60A5FA"
+    private fun cAcBg() = if (isLightTheme) "#FEE2E2" else "#334155"
+    private fun cAcTxt() = if (isLightTheme) "#DC2626" else "#FCA5A5"
+    private fun cParenBg() = if (isLightTheme) "#E2E8F0" else "#1E293B"
+    private fun cParenTxt() = if (isLightTheme) "#0F172A" else "#E2E8F0"
+    private fun cDelBg() = if (isLightTheme) "#FEF3C7" else "#334155"
+    private fun cDelTxt() = if (isLightTheme) "#D97706" else "#FBBF24"
+
+    private fun toggleTheme() {
+        getSharedPreferences("theme_prefs", Context.MODE_PRIVATE).edit().putBoolean("is_light", !isLightTheme).apply()
+        recreate()
+    }
+
     private var activeTab = 0 // 0=Calc, 1=Conv, 2=Tools
 
     // Converter views
@@ -57,6 +83,8 @@ class MainActivity : Activity() {
     private var activeCat = UnitConverter.CATEGORIES[0]
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        isLightTheme = getSharedPreferences("theme_prefs", Context.MODE_PRIVATE).getBoolean("is_light", false)
+        setTheme(if (isLightTheme) android.R.style.Theme_DeviceDefault_Light_NoActionBar else android.R.style.Theme_DeviceDefault_NoActionBar)
         super.onCreate(savedInstanceState)
         buildUi()
         refreshTabStyles()
@@ -65,8 +93,8 @@ class MainActivity : Activity() {
     private fun refreshTabStyles() {
         tabButtons.forEachIndexed { idx, b ->
             val act = idx == activeTab
-            b.background = roundBg(if (act) "#F97316" else "#131E30", 10, if (act) "#FB923C" else "#24324A")
-            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else "#94A3B8"))
+            b.background = roundBg(if (act) "#F97316" else cCard(), 10, if (act) "#FB923C" else cStroke())
+            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else cSubText()))
         }
         calcPanel.visibility = if (activeTab == 0) View.VISIBLE else View.GONE
         convPanel.visibility = if (activeTab == 1) View.VISIBLE else View.GONE
@@ -101,7 +129,7 @@ class MainActivity : Activity() {
         try {
             val res = MathEngine.evaluate(expr, useDeg)
             tvPreview.text = "= ${MathEngine.formatResult(res)}"
-            tvPreview.setTextColor(Color.parseColor("#94A3B8"))
+            tvPreview.setTextColor(Color.parseColor(cSubText()))
         } catch (_: Exception) {
             tvPreview.text = ""
         }
@@ -164,8 +192,8 @@ class MainActivity : Activity() {
         val cats = UnitConverter.CATEGORIES
         convCatButtons.forEachIndexed { idx, b ->
             val act = cats[idx] == cat
-            b.background = roundBg(if (act) "#0284C7" else "#0F172A", 10, if (act) "#38BDF8" else "#24324A")
-            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else "#94A3B8"))
+            b.background = roundBg(if (act) "#0284C7" else cSub(), 10, if (act) "#38BDF8" else cStroke())
+            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else cSubText()))
         }
         val names = UnitConverter.unitsFor(cat).map { it.name }
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, names)
@@ -191,7 +219,7 @@ class MainActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B1320"))
+            setBackgroundColor(Color.parseColor(cPage()))
             setPadding(dp(14), dp(22), dp(14), dp(14))
         }
 
@@ -213,6 +241,17 @@ class MainActivity : Activity() {
             tabRow.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { if (idx < 2) rightMargin = dp(6) })
             b
         }
+        val btnTheme = Button(this).apply {
+            text = if (isLightTheme) "🌙" else "☀️"
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(Color.parseColor(cText()))
+            background = roundBg(cCard(), 10, cStroke())
+            minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            setOnClickListener { toggleTheme() }
+        }
+        tabRow.addView(btnTheme, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
         root.addView(tabRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         // 1. CALCULATOR PANEL
@@ -222,7 +261,7 @@ class MainActivity : Activity() {
         val dispCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END or Gravity.BOTTOM
-            background = roundBg("#131E30", 18, "#24324A")
+            background = roundBg(cCard(), 18, cStroke())
             setPadding(dp(16), dp(16), dp(16), dp(14))
             setOnClickListener {
                 val txt = tvExpr.text.toString()
@@ -233,8 +272,8 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tvExpr = makeText("0", 34f, "#F8FAFC", bold = true).apply { gravity = Gravity.END }
-        tvPreview = makeText("", 20f, "#94A3B8").apply {
+        tvExpr = makeText("0", 34f, cText(), bold = true).apply { gravity = Gravity.END }
+        tvPreview = makeText("", 20f, cSubText()).apply {
             gravity = Gravity.END
             setPadding(0, dp(6), 0, 0)
         }
@@ -249,7 +288,8 @@ class MainActivity : Activity() {
             val vis = if (showSci) View.VISIBLE else View.GONE
             sciRow1.visibility = vis
             sciRow2.visibility = vis
-            btnSciToggle.background = roundBg(if (showSci) "#0284C7" else "#131E30", 10, "#24324A")
+            btnSciToggle.background = roundBg(if (showSci) "#0284C7" else cCard(), 10, cStroke())
+            btnSciToggle.setTextColor(Color.parseColor(if (showSci) "#FFFFFF" else cBtnTxt()))
         }
         btnDegRad = smallToolBtn("DEG") {
             useDeg = !useDeg
@@ -263,21 +303,21 @@ class MainActivity : Activity() {
         calcPanel.addView(barRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         // Scientific Rows (Collapsible)
-        sciRow1 = keypadRow(listOf("sin(" to "sin", "cos(" to "cos", "tan(" to "tan", "log(" to "log", "ln(" to "ln"), "#0F172A", "#38BDF8").apply {
+        sciRow1 = keypadRow(listOf("sin(" to "sin", "cos(" to "cos", "tan(" to "tan", "log(" to "log", "ln(" to "ln"), cSub(), cSciTxt()).apply {
             visibility = View.GONE
         }
-        sciRow2 = keypadRow(listOf("√(" to "√", "^" to "^", "π" to "π", "e" to "e", "!" to "!"), "#0F172A", "#38BDF8").apply {
+        sciRow2 = keypadRow(listOf("√(" to "√", "^" to "^", "π" to "π", "e" to "e", "!" to "!"), cSub(), cSciTxt()).apply {
             visibility = View.GONE
         }
         calcPanel.addView(sciRow1, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
         calcPanel.addView(sciRow2, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
 
         // Main Keypad
-        calcPanel.addView(makeKeyRow(listOf("AC", "(", ")", "÷"), listOf("#334155", "#1E293B", "#1E293B", "#1E3A5F"), listOf("#FCA5A5", "#E2E8F0", "#E2E8F0", "#60A5FA")))
-        calcPanel.addView(makeKeyRow(listOf("7", "8", "9", "×"), listOf("#131E30", "#131E30", "#131E30", "#1E3A5F"), listOf("#F8FAFC", "#F8FAFC", "#F8FAFC", "#60A5FA")))
-        calcPanel.addView(makeKeyRow(listOf("4", "5", "6", "−"), listOf("#131E30", "#131E30", "#131E30", "#1E3A5F"), listOf("#F8FAFC", "#F8FAFC", "#F8FAFC", "#60A5FA")))
-        calcPanel.addView(makeKeyRow(listOf("1", "2", "3", "+"), listOf("#131E30", "#131E30", "#131E30", "#1E3A5F"), listOf("#F8FAFC", "#F8FAFC", "#F8FAFC", "#60A5FA")))
-        calcPanel.addView(makeKeyRow(listOf("%", "0", ".", "⌫", "="), listOf("#131E30", "#131E30", "#131E30", "#334155", "#F97316"), listOf("#94A3B8", "#F8FAFC", "#F8FAFC", "#FBBF24", "#FFFFFF")))
+        calcPanel.addView(makeKeyRow(listOf("AC", "(", ")", "÷"), listOf(cAcBg(), cParenBg(), cParenBg(), cOpBg()), listOf(cAcTxt(), cParenTxt(), cParenTxt(), cOpTxt())))
+        calcPanel.addView(makeKeyRow(listOf("7", "8", "9", "×"), listOf(cCard(), cCard(), cCard(), cOpBg()), listOf(cText(), cText(), cText(), cOpTxt())))
+        calcPanel.addView(makeKeyRow(listOf("4", "5", "6", "−"), listOf(cCard(), cCard(), cCard(), cOpBg()), listOf(cText(), cText(), cText(), cOpTxt())))
+        calcPanel.addView(makeKeyRow(listOf("1", "2", "3", "+"), listOf(cCard(), cCard(), cCard(), cOpBg()), listOf(cText(), cText(), cText(), cOpTxt())))
+        calcPanel.addView(makeKeyRow(listOf("%", "0", ".", "⌫", "="), listOf(cCard(), cCard(), cCard(), cDelBg(), "#F97316"), listOf(cSubText(), cText(), cText(), cDelTxt(), "#FFFFFF")))
 
         root.addView(calcPanel, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -316,14 +356,14 @@ class MainActivity : Activity() {
         inner.addView(catScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
         val card = cardLayout()
-        card.addView(makeText("মান লিখুন:", 12.5f, "#94A3B8"))
+        card.addView(makeText("মান লিখুন:", 12.5f, cSubText()))
         etConvVal = EditText(this).apply {
             hint = "যেমন 1"
             setText("1")
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
             textSize = 20f
-            setTextColor(Color.WHITE)
-            background = roundBg("#0B1320", 12, "#24324A")
+            setTextColor(Color.parseColor(cText()))
+            background = roundBg(cDeep(), 12, cStroke())
             setPadding(dp(12), dp(10), dp(12), dp(10))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
@@ -333,7 +373,7 @@ class MainActivity : Activity() {
         }
         card.addView(etConvVal, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(12) })
 
-        card.addView(makeText("থেকে (From):", 12f, "#94A3B8"))
+        card.addView(makeText("থেকে (From):", 12f, cSubText()))
         spFrom = Spinner(this).apply {
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { recalcConverter() }
@@ -342,7 +382,7 @@ class MainActivity : Activity() {
         }
         card.addView(spFrom, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
-        card.addView(makeText("তে (To):", 12f, "#94A3B8"))
+        card.addView(makeText("তে (To):", 12f, cSubText()))
         spTo = Spinner(this).apply {
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { recalcConverter() }
@@ -351,8 +391,8 @@ class MainActivity : Activity() {
         }
         card.addView(spTo, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
 
-        tvConvResult = makeText("০", 22f, "#34D399", bold = true).apply {
-            background = roundBg("#0B1320", 14, "#1E293B")
+        tvConvResult = makeText("০", 22f, cGreen(), bold = true).apply {
+            background = roundBg(cDeep(), 14, cStroke())
             setPadding(dp(14), dp(14), dp(14), dp(14))
         }
         card.addView(tvConvResult, LinearLayout.LayoutParams(-1, -2))
@@ -370,10 +410,10 @@ class MainActivity : Activity() {
 
         // 1. Discount & VAT
         val discCard = cardLayout()
-        discCard.addView(makeText("🏷 ডিসকাউন্ট ও ছাড় হিসাব", 14.5f, "#F8FAFC", bold = true))
+        discCard.addView(makeText("🏷 ডিসকাউন্ট ও ছাড় হিসাব", 14.5f, cText(), bold = true))
         val etPrice = numInput("আসল দাম (টাকা)")
         val etDisc = numInput("ছাড় (%) — যেমন 15")
-        val tvDiscRes = makeText("ফলাফল এখানে দেখাবে", 13.5f, "#34D399", bold = true)
+        val tvDiscRes = makeText("ফলাফল এখানে দেখাবে", 13.5f, cGreen(), bold = true)
         val recalcDisc = {
             val p = etPrice.text.toString().toDoubleOrNull() ?: 0.0
             val d = etDisc.text.toString().toDoubleOrNull() ?: 0.0
@@ -387,10 +427,10 @@ class MainActivity : Activity() {
 
         // 2. Percentage Tool
         val pctCard = cardLayout()
-        pctCard.addView(makeText("📊 শতাংশ (%) হিসাব", 14.5f, "#F8FAFC", bold = true))
+        pctCard.addView(makeText("📊 শতাংশ (%) হিসাব", 14.5f, cText(), bold = true))
         val etBase = numInput("মোট সংখ্যা (যেমন 500)")
         val etPart = numInput("শতাংশ বা অংশ (যেমন 20)")
-        val tvPctRes = makeText("ফলাফল এখানে দেখাবে", 13f, "#38BDF8", bold = true)
+        val tvPctRes = makeText("ফলাফল এখানে দেখাবে", 13f, cSciTxt(), bold = true)
         val recalcPct = {
             val b = etBase.text.toString().toDoubleOrNull() ?: 0.0
             val x = etPart.text.toString().toDoubleOrNull() ?: 0.0
@@ -404,7 +444,7 @@ class MainActivity : Activity() {
 
         // 3. Split Bill
         val splitCard = cardLayout()
-        splitCard.addView(makeText("👥 বিল ভাগ (Split Bill)", 14.5f, "#F8FAFC", bold = true))
+        splitCard.addView(makeText("👥 বিল ভাগ (Split Bill)", 14.5f, cText(), bold = true))
         val etTotalBill = numInput("মোট বিল (টাকা)")
         val etPeople = numInput("কত জন? (যেমন 4)")
         val tvSplitRes = makeText("জনপ্রতি হিসাব এখানে দেখাবে", 13.5f, "#FBBF24", bold = true)
@@ -435,9 +475,9 @@ class MainActivity : Activity() {
         hint = hintTxt
         inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         textSize = 14f
-        setTextColor(Color.WHITE)
+        setTextColor(Color.parseColor(cText()))
         setHintTextColor(Color.parseColor("#64748B"))
-        background = roundBg("#0B1320", 10, "#24324A")
+        background = roundBg(cDeep(), 10, cStroke())
         setPadding(dp(12), dp(9), dp(12), dp(9))
     }
 
@@ -449,7 +489,7 @@ class MainActivity : Activity() {
                 textSize = 13f
                 isAllCaps = false
                 setTextColor(Color.parseColor(txtHex))
-                background = roundBg(bgHex, 10, "#24324A")
+                background = roundBg(bgHex, 10, cStroke())
                 minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
                 setPadding(dp(4), dp(9), dp(4), dp(9))
                 setOnClickListener { appendToken(tok) }
@@ -468,7 +508,7 @@ class MainActivity : Activity() {
                 isAllCaps = false
                 setTextColor(Color.parseColor(txts[idx]))
                 setTypeface(typeface, Typeface.BOLD)
-                background = roundBg(bgs[idx], 14)
+                background = roundBg(bgs[idx], 14, if (isLightTheme && bgs[idx] == "#FFFFFF") "#CBD5E1" else null)
                 minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
                 setPadding(dp(4), dp(14), dp(4), dp(14))
                 setOnClickListener {
@@ -490,8 +530,8 @@ class MainActivity : Activity() {
         text = lbl
         textSize = 11.5f
         isAllCaps = false
-        setTextColor(Color.parseColor("#CBD5E1"))
-        background = roundBg("#131E30", 10, "#24324A")
+        setTextColor(Color.parseColor(cBtnTxt()))
+        background = roundBg(cCard(), 10, cStroke())
         minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
         setPadding(dp(8), dp(7), dp(8), dp(7))
         setOnClickListener { onClick() }
@@ -499,7 +539,7 @@ class MainActivity : Activity() {
 
     private fun cardLayout(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = roundBg("#131E30", 18, "#24324A")
+        background = roundBg(cCard(), 18, cStroke())
         setPadding(dp(14), dp(14), dp(14), dp(14))
     }
 
