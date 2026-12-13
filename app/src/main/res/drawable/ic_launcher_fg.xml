@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Dark Calculator Body -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M33,24 L75,24 C78.3,24 81,26.7 81,30 L81,78 C81,81.3 78.3,84 75,84 L33,84 C29.7,84 27,81.3 27,78 L27,30 C27,26.7 29.7,24 33,24 Z" />
+    <!-- Top Screen -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M34,31 L74,31 C75.1,31 76,31.9 76,33 L76,44 C76,45.1 75.1,46 74,46 L34,46 C32.9,46 32,45.1 32,44 L32,33 C32,31.9 32.9,31 34,31 Z" />
+    <!-- Keypad Dots -->
+    <path android:fillColor="#94A3B8" android:pathData="M34,53 L43,53 L43,60 L34,60 Z" />
+    <path android:fillColor="#94A3B8" android:pathData="M49,53 L58,53 L58,60 L49,60 Z" />
+    <path android:fillColor="#94A3B8" android:pathData="M34,66 L43,66 L43,75 L34,75 Z" />
+    <path android:fillColor="#94A3B8" android:pathData="M49,66 L58,66 L58,75 L49,75 Z" />
+    <!-- Orange Equals Button -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M65,53 L75,53 C75.6,53 76,53.4 76,54 L76,74 C76,74.6 75.6,75 75,75 L65,75 C64.4,75 64,74.6 64,74 L64,54 C64,53.4 64.4,53 65,53 Z" />
+</vector>
