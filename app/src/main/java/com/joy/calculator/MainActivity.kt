@@ -14,7 +14,6 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -36,7 +35,7 @@ class MainActivity : Activity() {
     private lateinit var toolsPanel: LinearLayout
 
     // Calculator views
-    private lateinit var tvExpr: TextView
+    private lateinit var etExpr: EditText
     private lateinit var tvPreview: TextView
     private lateinit var sciRow1: LinearLayout
     private lateinit var sciRow2: LinearLayout
@@ -86,8 +85,19 @@ class MainActivity : Activity() {
         isLightTheme = getSharedPreferences("theme_prefs", Context.MODE_PRIVATE).getBoolean("is_light", false)
         setTheme(if (isLightTheme) android.R.style.Theme_DeviceDefault_Light_NoActionBar else android.R.style.Theme_DeviceDefault_NoActionBar)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            expr = savedInstanceState.getString("expr", "")
+            activeTab = savedInstanceState.getInt("activeTab", 0)
+        }
         buildUi()
         refreshTabStyles()
+        updateCalcDisplay()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("expr", expr)
+        outState.putInt("activeTab", activeTab)
     }
 
     private fun refreshTabStyles() {
@@ -101,27 +111,49 @@ class MainActivity : Activity() {
         toolsPanel.visibility = if (activeTab == 2) View.VISIBLE else View.GONE
     }
 
-    // ---- Calculator Logic ----
+    // ---- Calculator Logic (Cursor-aware mid-expression editing) ----
     private fun appendToken(tok: String) {
-        expr += tok
+        val editable = etExpr.text
+        val rawStart = etExpr.selectionStart
+        val rawEnd = etExpr.selectionEnd
+        val start = if (rawStart < 0) editable.length else rawStart.coerceIn(0, editable.length)
+        val end = if (rawEnd < 0) editable.length else rawEnd.coerceIn(0, editable.length)
+        val minPos = minOf(start, end)
+        val maxPos = maxOf(start, end)
+        editable.replace(minPos, maxPos, tok)
+        etExpr.setSelection((minPos + tok.length).coerceAtMost(editable.length))
+        expr = editable.toString()
         updateCalcDisplay()
     }
 
     private fun backspace() {
-        if (expr.isNotEmpty()) {
-            expr = expr.dropLast(1)
-            updateCalcDisplay()
+        val editable = etExpr.text
+        val rawStart = etExpr.selectionStart
+        val rawEnd = etExpr.selectionEnd
+        val start = if (rawStart < 0) editable.length else rawStart.coerceIn(0, editable.length)
+        val end = if (rawEnd < 0) editable.length else rawEnd.coerceIn(0, editable.length)
+        if (start != end) {
+            val minPos = minOf(start, end)
+            val maxPos = maxOf(start, end)
+            editable.delete(minPos, maxPos)
+            etExpr.setSelection(minPos)
+        } else if (start > 0) {
+            editable.delete(start - 1, start)
+            etExpr.setSelection(start - 1)
         }
+        expr = editable.toString()
+        updateCalcDisplay()
     }
 
     private fun clearAll() {
         expr = ""
-        tvExpr.text = "0"
+        etExpr.setText("")
+        etExpr.setSelection(0)
         tvPreview.text = ""
     }
 
     private fun updateCalcDisplay() {
-        tvExpr.text = if (expr.isEmpty()) "0" else expr
+        expr = etExpr.text.toString()
         if (expr.isEmpty()) {
             tvPreview.text = ""
             return
@@ -136,6 +168,7 @@ class MainActivity : Activity() {
     }
 
     private fun pressEquals() {
+        expr = etExpr.text.toString()
         if (expr.isEmpty()) return
         try {
             val res = MathEngine.evaluate(expr, useDeg)
@@ -147,7 +180,8 @@ class MainActivity : Activity() {
             }
             saveHistory("$expr = $formatted")
             expr = formatted
-            tvExpr.text = formatted
+            etExpr.setText(formatted)
+            etExpr.setSelection(formatted.length)
             tvPreview.text = ""
         } catch (_: Exception) {
             tvPreview.text = "সঠিক সমীকরণ নয়"
@@ -177,6 +211,8 @@ class MainActivity : Activity() {
             .setItems(items) { _, which ->
                 val parts = items[which].split(" = ")
                 expr = parts.firstOrNull() ?: ""
+                etExpr.setText(expr)
+                etExpr.setSelection(expr.length)
                 updateCalcDisplay()
             }
             .setNeutralButton("সব মুছুন") { _, _ ->
@@ -257,27 +293,50 @@ class MainActivity : Activity() {
         // 1. CALCULATOR PANEL
         calcPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        // Display Box
+        // Display Box (tapping expression moves cursor without keyboard; tapping preview copies result)
         val dispCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END or Gravity.BOTTOM
             background = roundBg(cCard(), 18, cStroke())
             setPadding(dp(16), dp(16), dp(16), dp(14))
+            setOnLongClickListener {
+                val txt = etExpr.text.toString()
+                if (txt.isNotEmpty()) {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("Expression", txt))
+                    Toast.makeText(this@MainActivity, "হিসাব কপি হয়েছে", Toast.LENGTH_SHORT).show()
+                }
+                true
+            }
+        }
+        etExpr = EditText(this).apply {
+            hint = "0"
+            setHintTextColor(Color.parseColor(cSubText()))
+            setTextColor(Color.parseColor(cText()))
+            textSize = 34f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.END
+            background = null
+            showSoftInputOnFocus = false
+            isCursorVisible = true
+            maxLines = 3
+            setPadding(0, 0, 0, 0)
+            setText(expr)
+            setSelection(expr.length)
+        }
+        tvPreview = makeText("", 20f, cSubText()).apply {
+            gravity = Gravity.END
+            setPadding(0, dp(6), 0, 0)
             setOnClickListener {
-                val txt = tvExpr.text.toString()
-                if (txt.isNotEmpty() && txt != "0") {
+                val txt = text.toString().removePrefix("= ").trim()
+                if (txt.isNotEmpty()) {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("Result", txt))
                     Toast.makeText(this@MainActivity, "ফলাফল কপি হয়েছে", Toast.LENGTH_SHORT).show()
                 }
             }
         }
-        tvExpr = makeText("0", 34f, cText(), bold = true).apply { gravity = Gravity.END }
-        tvPreview = makeText("", 20f, cSubText()).apply {
-            gravity = Gravity.END
-            setPadding(0, dp(6), 0, 0)
-        }
-        dispCard.addView(tvExpr, LinearLayout.LayoutParams(-1, -2))
+        dispCard.addView(etExpr, LinearLayout.LayoutParams(-1, -2))
         dispCard.addView(tvPreview, LinearLayout.LayoutParams(-1, -2))
         calcPanel.addView(dispCard, LinearLayout.LayoutParams(-1, 0, 1f).apply { bottomMargin = dp(10) })
 
