@@ -28,6 +28,7 @@ object UnitConverter {
         )
         "জমি" -> listOf(
             UnitDef("বর্গফুট (sq ft)", 1.0),
+            UnitDef("ছটাক (৪৫ বর্গফুট)", 45.0),
             UnitDef("শতক / ডেসিমেল", 435.6),
             UnitDef("কাঠা (৭২০ বর্গফুট)", 720.0),
             UnitDef("বিঘা (২০ কাঠা)", 14400.0),

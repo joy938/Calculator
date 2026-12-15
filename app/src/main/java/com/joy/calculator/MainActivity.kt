@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var btnDegRad: Button
 
     private var expr = ""
+    private var lastAns = "0"
     private var showSci = false
     private var useDeg = true
 
@@ -85,8 +86,10 @@ class MainActivity : Activity() {
         isLightTheme = getSharedPreferences("theme_prefs", Context.MODE_PRIVATE).getBoolean("is_light", false)
         setTheme(if (isLightTheme) android.R.style.Theme_DeviceDefault_Light_NoActionBar else android.R.style.Theme_DeviceDefault_NoActionBar)
         super.onCreate(savedInstanceState)
+        lastAns = getSharedPreferences("calc_prefs", Context.MODE_PRIVATE).getString("last_ans", "0") ?: "0"
         if (savedInstanceState != null) {
             expr = savedInstanceState.getString("expr", "")
+            lastAns = savedInstanceState.getString("lastAns", lastAns)
             activeTab = savedInstanceState.getInt("activeTab", 0)
         }
         buildUi()
@@ -97,6 +100,7 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("expr", expr)
+        outState.putString("lastAns", lastAns)
         outState.putInt("activeTab", activeTab)
     }
 
@@ -137,6 +141,9 @@ class MainActivity : Activity() {
             val maxPos = maxOf(start, end)
             editable.delete(minPos, maxPos)
             etExpr.setSelection(minPos)
+        } else if (start >= 3 && editable.subSequence(start - 3, start).toString() == "Ans") {
+            editable.delete(start - 3, start)
+            etExpr.setSelection(start - 3)
         } else if (start > 0) {
             editable.delete(start - 1, start)
             etExpr.setSelection(start - 1)
@@ -152,6 +159,11 @@ class MainActivity : Activity() {
         tvPreview.text = ""
     }
 
+    private fun evalWithAns(raw: String): Double {
+        val ansVal = if (lastAns.isEmpty()) "0" else "($lastAns)"
+        return MathEngine.evaluate(raw.replace("Ans", ansVal), useDeg)
+    }
+
     private fun updateCalcDisplay() {
         expr = etExpr.text.toString()
         if (expr.isEmpty()) {
@@ -159,7 +171,7 @@ class MainActivity : Activity() {
             return
         }
         try {
-            val res = MathEngine.evaluate(expr, useDeg)
+            val res = evalWithAns(expr)
             tvPreview.text = "= ${MathEngine.formatResult(res)}"
             tvPreview.setTextColor(Color.parseColor(cSubText()))
         } catch (_: Exception) {
@@ -171,13 +183,15 @@ class MainActivity : Activity() {
         expr = etExpr.text.toString()
         if (expr.isEmpty()) return
         try {
-            val res = MathEngine.evaluate(expr, useDeg)
+            val res = evalWithAns(expr)
             val formatted = MathEngine.formatResult(res)
             if (formatted == "ভুল হিসাব") {
                 tvPreview.text = "ভুল হিসাব"
                 tvPreview.setTextColor(Color.parseColor("#F87171"))
                 return
             }
+            lastAns = formatted
+            getSharedPreferences("calc_prefs", Context.MODE_PRIVATE).edit().putString("last_ans", lastAns).apply()
             saveHistory("$expr = $formatted")
             expr = formatted
             etExpr.setText(formatted)
@@ -355,10 +369,14 @@ class MainActivity : Activity() {
             btnDegRad.text = if (useDeg) "DEG" else "RAD"
             updateCalcDisplay()
         }
+        val btnAns = smallToolBtn("Ans") { appendToken("Ans") }.apply {
+            setTextColor(Color.parseColor(cGreen()))
+        }
         val btnHist = smallToolBtn("📜 হিস্ট্রি") { showHistoryDialog() }
-        barRow.addView(btnSciToggle, LinearLayout.LayoutParams(0, -2, 1.3f).apply { rightMargin = dp(6) })
-        barRow.addView(btnDegRad, LinearLayout.LayoutParams(0, -2, 0.8f).apply { rightMargin = dp(6) })
-        barRow.addView(btnHist, LinearLayout.LayoutParams(0, -2, 1f))
+        barRow.addView(btnSciToggle, LinearLayout.LayoutParams(0, -2, 1.2f).apply { rightMargin = dp(5) })
+        barRow.addView(btnDegRad, LinearLayout.LayoutParams(0, -2, 0.7f).apply { rightMargin = dp(5) })
+        barRow.addView(btnAns, LinearLayout.LayoutParams(0, -2, 0.7f).apply { rightMargin = dp(5) })
+        barRow.addView(btnHist, LinearLayout.LayoutParams(0, -2, 0.9f))
         calcPanel.addView(barRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         // Scientific Rows (Collapsible)
